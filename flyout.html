@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>AI Limits</title>
+<style>
+  :root{ --claude:#D97757; --gpt:#10A37F; --warn:#E8A317; --crit:#F0484B; --ease:cubic-bezier(.1,.9,.2,1); }
+  [data-theme="dark"]{
+    --ink:#fff; --mute:rgba(255,255,255,.62); --faint:rgba(255,255,255,.4); --track:rgba(255,255,255,.12);
+    --fly:#2C2C2C; --fly-border:rgba(255,255,255,.09); --card:rgba(255,255,255,.045); --card-border:rgba(255,255,255,.05);
+    --shadow:0 4px 8px rgba(0,0,0,.35);
+  }
+  [data-theme="light"]{
+    --ink:#1a1a1a; --mute:rgba(0,0,0,.6); --faint:rgba(0,0,0,.42); --track:rgba(0,0,0,.1);
+    --fly:#F7F7F7; --fly-border:rgba(0,0,0,.08); --card:#fff; --card-border:rgba(0,0,0,.06);
+    --shadow:0 4px 8px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:transparent;overflow:hidden;
+    font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--ink);
+    -webkit-user-select:none;user-select:none;font-variant-numeric:tabular-nums}
+  body{padding:6px 6px 0}
+
+  #fly{width:360px;background:var(--fly);border:1px solid var(--fly-border);border-radius:9px;box-shadow:var(--shadow);
+    padding:14px 14px 10px;display:flex;flex-direction:column;gap:10px;
+    opacity:0;transform:translateY(10px);transition:opacity .12s ease, transform .22s var(--ease)}
+  body.open #fly{opacity:1;transform:none}
+  .head{display:flex;align-items:center;justify-content:space-between;padding:0 2px}
+  .head h1{font-size:14px;font-weight:600}
+  .head span{font-size:11px;color:var(--faint)}
+
+  .card{background:var(--card);border:1px solid var(--card-border);border-radius:7px;padding:11px 12px 10px;display:flex;flex-direction:column;gap:9px}
+  .ch{display:flex;align-items:center;gap:8px}
+  .ch .d{width:9px;height:9px;border-radius:50%}
+  .ch b{font-size:13px;font-weight:600}
+  .badge{margin-left:auto;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);
+    border:1px solid var(--card-border);border-radius:4px;padding:2px 6px}
+  .bar{display:grid;grid-template-columns:1fr auto;row-gap:5px;font-size:12px}
+  .bar .lbl{color:var(--mute)}
+  .bar .pct{font-weight:600}
+  .bar .pct small{font-size:11px;font-weight:400;color:var(--mute)}
+  .bar .track{grid-column:1/3;height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+  .bar .fill{height:100%;border-radius:3px}
+  .bar .reset{grid-column:1/3;font-size:11px;color:var(--faint)}
+  .bar .pace{grid-column:1/3;font-size:11px;margin-top:-2px}
+  .bar .pace.ok{color:var(--faint)}
+  .bar .pace.out{color:var(--warn);font-weight:600}
+  .err{font-size:12px;color:var(--mute);line-height:1.4}
+  .stale{font-size:11px;color:var(--faint);margin-top:-4px}
+  .cta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--mute)}
+  .login{font:inherit;font-size:12px;font-weight:600;color:#fff;background:var(--accent);border:0;border-radius:5px;padding:6px 14px;cursor:pointer}
+  .login:hover{filter:brightness(1.12)}
+  .foot{display:flex;justify-content:flex-end;font-size:11px;padding:0 2px}
+  .foot a{color:var(--mute);cursor:pointer}
+  .foot a:hover{color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="fly">
+  <div class="head"><h1 data-i18n="fly_title"></h1><span id="upd"></span></div>
+  <div class="card" id="cc"></div>
+  <div class="card" id="cg"></div>
+  <div class="foot"><a id="btnS" data-i18n="settings"></a></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let data = null;
+// i18n: strings come from the main process with every state update
+let TT = {};
+const T = (k, p) => String(TT[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => (p && p[x] != null ? p[x] : ''));
+const errText = (x) => x.errKey ? T(x.errKey, x.errParams) : (x.error || T('error'));
+function i18nStatic() {
+  document.documentElement.lang = (window.__lang || 'en');
+  for (const el of document.querySelectorAll('[data-i18n]')) { const v = T(el.dataset.i18n); if (el.textContent !== v) el.textContent = v; }
+  for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = T(el.dataset.i18nTitle);
+}
+
+$('btnS').onclick = () => island.accounts();
+document.addEventListener('contextmenu', (e) => { e.preventDefault(); island.menu(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('.login'); if (b) island.login(b.dataset.svc); });
+
+const tone = (p, brand) => p <= 10 ? 'var(--crit)' : p <= 30 ? 'var(--warn)' : brand;
+const rem = (w) => Math.max(0, Math.min(100, Math.round(100 - w.used)));
+
+const hhmm = (ts) => { const d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function left(ts) {
+  if (!ts) return '';
+  const s = Math.max(0, (ts - Date.now()) / 1000);
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  if (d) return T('reset_d', { d, h });
+  if (h) return T('reset_h', { h, m });
+  return T('reset_m', { m });
+}
+
+function bar(label, w, brand, pace) {
+  if (!w) return '';
+  const p = rem(w);
+  const pl = pace ? `<span class="pace ${pace.ok ? 'ok' : 'out'}">${pace.ok ? T('pace_ok') : T('pace_out', { time: hhmm(pace.eta) })}</span>` : '';
+  return `<div class="bar"><span class="lbl">${label}</span><span class="pct"><small>${T('left')}</small> ${p}%</span>
+    <div class="track"><div class="fill" style="width:${p}%;background:${tone(p, brand)}"></div></div>
+    <span class="reset">${left(w.resetsAt)}</span>${pl}</div>`;
+}
+
+function cardHtml(name, brand, x, svc) {
+  const head = `<div class="ch"><span class="d" style="background:${brand}"></span><b>${name}</b>
+    ${x && x.ok && x.plan ? `<span class="badge">${x.plan}</span>` : ''}</div>`;
+  if (!x) return head + `<div class="err">${T('loading')}</div>`;
+  if (!x.ok && x.rateLimited) return head + `<div class="err">${errText(x)}</div>`;
+  if (!x.ok) {
+    const wait = data && data.waiting && data.waiting[svc];
+    const msg = wait ? T('wait_browser') : (x.connected === false ? T('not_connected') : errText(x));
+    return head + `<div class="cta"><span>${msg}</span><button class="login" style="--accent:${brand}" data-svc="${svc}">${wait ? T('open_again') : T('login')}</button></div>`;
+  }
+  const note = x.stale && x.fetchedAt ? `<div class="stale">${T('stale', { time: hhmm(x.fetchedAt) })}${x.retryAt ? ` · ${T('stale_retry', { time: hhmm(x.retryAt) })}` : ''}</div>` : '';
+  return head + note + (bar(T('win5h'), x.session, brand, x.pace) + bar(T('week'), x.weekly, brand) || `<div class="err">${T('no_data')}</div>`);
+}
+
+// replace a block only when its content actually changed
+function put(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
+
+function render() {
+  if (data && data.t) { TT = data.t; window.__lang = data.lang; }
+  i18nStatic();
+  const c = data && data.claude, g = data && data.gpt;
+  put($('cc'), cardHtml('Claude', '#D97757', c, 'claude'));
+  put($('cg'), cardHtml('ChatGPT', '#10A37F', g, 'gpt'));
+  if (data && data.at) {
+    const ago = Math.round((Date.now() - data.at) / 60000);
+    const t = ago < 1 ? T('upd_now') : T('upd_ago', { n: ago });
+    if ($('upd').textContent !== t) $('upd').textContent = t;
+  }
+}
+
+// keep the window exactly as tall as the card
+new ResizeObserver(() => island.flyH($('fly').offsetHeight + 6)).observe($('fly'));
+
+island.onTheme((t) => { if (document.documentElement.dataset.theme !== t) document.documentElement.dataset.theme = t; });
+island.onOpen((v) => { if (v) render(); document.body.classList.toggle('open', v); });
+island.onState((d) => { data = d; render(); });
+island.getState().then((d) => { data = d; render(); });
+setInterval(() => { if (document.body.classList.contains('open')) render(); }, 30000);
+</script>
+</body>
+</html>

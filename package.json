@@ -1,0 +1,74 @@
+{
+  "name": "ai-limits",
+  "productName": "AI Limits",
+  "version": "1.6.1",
+  "description": "Claude and ChatGPT usage limits on the Windows taskbar",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis --x64 --publish never",
+    "postinstall": "node scripts/patch-builder.js"
+  },
+  "author": "Arthur Chereshnyuk",
+  "license": "MIT",
+  "dependencies": {
+    "koffi": "2.9.2"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8",
+    "pe-library": "^1.0.1",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "dev.artflow.ailimits",
+    "productName": "AI Limits",
+    "files": [
+      "main.js",
+      "preload.js",
+      "native.js",
+      "i18n.js",
+      "chip.html",
+      "flyout.html",
+      "accounts.html",
+      "icon.png",
+      "icon.ico",
+      "node_modules/koffi/package.json",
+      "node_modules/koffi/index.js",
+      "node_modules/koffi/indirect.js",
+      "node_modules/koffi/index.d.ts",
+      "node_modules/koffi/build/koffi/win32_x64/**"
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AI Limits",
+      "artifactName": "AI-Limits-Setup-${version}.exe",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh"
+    },
+    "afterPack": "build/afterPack.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/freeman0204/ai-limits"
+  },
+  "homepage": "https://github.com/freeman0204/ai-limits"
+}

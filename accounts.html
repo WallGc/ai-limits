@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>AI Limits</title>
+<style>
+  :root{
+    --claude:#D97757; --gpt:#10A37F; --ok:#3FB950;
+    --bg:#202020; --card:#2B2B2B; --card-h:#323232; --border:rgba(255,255,255,.06);
+    --ink:#FFFFFF; --mute:rgba(255,255,255,.66); --faint:rgba(255,255,255,.42);
+    --btn:#373737; --btn-h:#3F3F3F; --btn-border:rgba(255,255,255,.08);
+    --sw-off:rgba(255,255,255,.55); --sw-on:#4CC2FF; --sw-knob-on:#000;
+    --ease:cubic-bezier(.1,.9,.2,1);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#F3F3F3; --card:#FBFBFB; --card-h:#F6F6F6; --border:rgba(0,0,0,.07);
+      --ink:#1A1A1A; --mute:rgba(0,0,0,.62); --faint:rgba(0,0,0,.45);
+      --btn:#FDFDFD; --btn-h:#F5F5F5; --btn-border:rgba(0,0,0,.1);
+      --sw-off:rgba(0,0,0,.55); --sw-on:#005FB8; --sw-knob-on:#fff;
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:13px;
+    -webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
+  body{padding:22px 20px 18px;display:flex;flex-direction:column;gap:6px}
+
+  header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .logo{width:40px;height:40px;border-radius:10px;background:#111;display:grid;place-items:center;flex:none;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+  .logo i{display:block;width:9px;height:9px;border-radius:50%;margin:0 2px}
+  .logo div{display:flex}
+  h1{font-size:20px;font-weight:600;font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+  .sub{font-size:12px;color:var(--mute);margin-top:1px}
+
+  h2{font-size:13px;font-weight:600;margin:12px 2px 6px}
+  .row{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:14px 16px;
+    display:flex;align-items:center;gap:14px;transition:background .12s}
+  .row:hover{background:var(--card-h)}
+  .mark{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff;font-weight:700;font-size:15px}
+  .info{flex:1;min-width:0}
+  .info b{font-weight:600;font-size:13.5px}
+  .st{font-size:12px;color:var(--mute);margin-top:2px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st .dot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
+  .st.on .dot{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+
+  button{font:inherit;font-size:13px;border-radius:5px;padding:6px 16px;cursor:pointer;min-width:84px;
+    border:1px solid var(--btn-border);background:var(--btn);color:var(--ink);transition:background .12s, filter .12s}
+  button:hover{background:var(--btn-h)}
+  button.primary{border-color:transparent;color:#fff;background:var(--accent)}
+  button.primary:hover{filter:brightness(1.1)}
+
+  .toggle{cursor:pointer}
+  .toggle .info b{font-weight:400}
+  .sw{width:40px;height:20px;border-radius:10px;border:1px solid var(--sw-off);position:relative;flex:none;transition:background .15s, border-color .15s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:var(--sw-off);
+    transition:transform .25s var(--ease), background .15s}
+  .sw.on{background:var(--sw-on);border-color:var(--sw-on)}
+  .sw.on::after{transform:translateX(20px);background:var(--sw-knob-on)}
+  .toggle.disabled{opacity:.5;pointer-events:none}
+  select{font:inherit;font-size:13px;color:var(--ink);background:var(--btn);border:1px solid var(--btn-border);border-radius:5px;padding:5px 8px;min-width:150px;cursor:pointer}
+  select option{background:var(--bg);color:var(--ink)}
+
+  footer{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--faint);padding:0 2px}
+  footer a{color:var(--mute);cursor:pointer}
+  footer a:hover{color:var(--ink)}
+  .hint{font-size:11.5px;color:var(--faint);line-height:1.45;padding:2px 2px 0}
+</style>
+</head>
+<body>
+  <header>
+    <div class="logo"><div><i style="background:var(--claude)"></i><i style="background:var(--gpt)"></i></div></div>
+    <div>
+      <h1>AI Limits</h1>
+      <div class="sub" data-i18n="acc_sub"></div>
+    </div>
+  </header>
+
+  <h2 data-i18n="acc_accounts"></h2>
+  <div class="row" id="claude"></div>
+  <div class="row" id="gpt"></div>
+  <div class="hint" data-i18n="acc_hint"></div>
+
+  <h2 data-i18n="settings"></h2>
+  <div class="row toggle" id="tWidget"><div class="info"><b data-i18n="menu_show"></b></div><div class="sw"></div></div>
+  <div class="row toggle" id="tAuto"><div class="info"><b data-i18n="menu_autostart"></b></div><div class="sw"></div></div>
+  <div class="row toggle" id="tNotify"><div class="info"><b data-i18n="acc_notify"></b></div><div class="sw"></div></div>
+  <div class="row"><div class="info"><b data-i18n="acc_lang" style="font-weight:400"></b></div><select id="lang"></select></div>
+
+  <footer>
+    <span data-i18n="acc_footer"></span>
+    <a id="quit" data-i18n="menu_quit"></a>
+  </footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+// i18n: strings come from the main process with every state update
+let TT = {};
+const T = (k, p) => String(TT[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => (p && p[x] != null ? p[x] : ''));
+const errText = (x) => x.errKey ? T(x.errKey, x.errParams) : (x.error || T('error'));
+function i18nStatic() {
+  document.documentElement.lang = (window.__lang || 'en');
+  for (const el of document.querySelectorAll('[data-i18n]')) { const v = T(el.dataset.i18n); if (el.textContent !== v) el.textContent = v; }
+  for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = T(el.dataset.i18nTitle);
+}
+const META = {
+  claude: { name: 'Claude', color: '#D97757', letter: 'C', cli: 'Claude Code' },
+  gpt:    { name: 'ChatGPT', color: '#10A37F', letter: 'G', cli: 'Codex CLI' }
+};
+
+function account(svc, x) {
+  const m = META[svc], el = $(svc);
+  let status, on = false, btn;
+  if (!x) { status = T('checking'); btn = ''; }
+  else if (x.ok) {
+    on = true;
+    status = x.source === 'cli' ? T('via', { cli: m.cli }) : `${T('connected')}${x.plan ? ' · ' + x.plan.toUpperCase() : ''}`;
+    btn = x.source === 'cli'
+      ? `<button class="primary" style="--accent:${m.color}" data-a="login">${T('login')}</button>`
+      : `<button data-a="logout">${T('logout')}</button>`;
+  } else if (x.rateLimited) {
+    on = true; status = errText(x);
+    btn = `<button data-a="logout">${T('logout')}</button>`;
+  } else {
+    status = x.connected === false ? T('not_connected') : errText(x);
+    btn = `<button class="primary" style="--accent:${m.color}" data-a="login">${T('login')}</button>`;
+  }
+  if (waiting[svc]) {
+    on = false; status = T('wait_browser_long');
+    btn = `<button data-a="login">${T('open_again')}</button>`;
+  }
+  el.innerHTML = `<div class="mark" style="background:${m.color}">${m.letter}</div>
+    <div class="info"><b>${m.name}</b><div class="st ${on ? 'on' : ''}"><span class="dot"></span><span>${status}</span></div></div>${btn}`;
+  const b = el.querySelector('button');
+  if (b) b.onclick = () => b.dataset.a === 'login' ? island.login(svc) : island.logout(svc);
+}
+
+function toggle(id, on, enabled = true) {
+  $(id).querySelector('.sw').classList.toggle('on', !!on);
+  $(id).classList.toggle('disabled', !enabled);
+}
+
+let st = null, waiting = {};
+function render(d) {
+  st = d;
+  if (d.t) { TT = d.t; window.__lang = d.lang; }
+  i18nStatic();
+  const sel = $('lang');
+  const opts = [['auto', T('lang_auto')], ...(d.langs || [])];
+  const key = JSON.stringify(opts);
+  if (sel.dataset.k !== key) { sel.dataset.k = key; sel.innerHTML = opts.map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); }
+  sel.value = d.settings.lang || 'auto';
+  waiting = d.waiting || {};
+  account('claude', d.at ? d.claude : null);
+  account('gpt', d.at ? d.gpt : null);
+  toggle('tWidget', d.settings.showWidget);
+  toggle('tAuto', d.settings.autostart, d.settings.canAutostart);
+  toggle('tNotify', d.settings.notify);
+}
+
+$('tWidget').onclick = () => island.set('showWidget', !st.settings.showWidget);
+$('tAuto').onclick = () => island.set('autostart', !st.settings.autostart);
+$('quit').onclick = () => island.quit();
+$('tNotify').onclick = () => island.set('notify', !st.settings.notify);
+$('lang').onchange = (e) => island.set('lang', e.target.value);
+
+island.onState(render);
+island.getState().then(render);
+</script>
+</body>
+</html>

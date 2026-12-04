@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>AI Limits chip</title>
+<style>
+  :root{ --claude:#D97757; --gpt:#10A37F; --warn:#E8A317; --crit:#F0484B; --h:48px; }
+  [data-theme="dark"]{ --ink:#fff; --hover:rgba(255,255,255,.075); --press:rgba(255,255,255,.045); --track:rgba(255,255,255,.14); }
+  [data-theme="light"]{ --ink:#1a1a1a; --hover:rgba(0,0,0,.05); --press:rgba(0,0,0,.03); --track:rgba(0,0,0,.12); }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:transparent;overflow:hidden;height:100%;
+    font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--ink);
+    -webkit-user-select:none;user-select:none;font-variant-numeric:tabular-nums}
+  /* ~1% alpha: invisible, but makes the WHOLE plate clickable (fully transparent pixels click through) */
+  body{height:var(--h);display:flex;align-items:center;background:rgba(127,127,127,.012)}
+  .btn{height:calc(var(--h) - 6px);background:rgba(127,127,127,.012);width:100%;padding:0 10px;border-radius:5px;display:flex;flex-direction:column;
+    justify-content:center;gap:3px;transition:background .1s}
+  .btn:hover, body.open .btn{background:var(--hover)}
+  .btn:active{background:var(--press)}
+  .line{display:grid;grid-template-columns:7px 46px 1fr 34px 40px;align-items:center;gap:6px;font-size:12px;line-height:1;font-weight:600}
+  .d{width:7px;height:7px;border-radius:50%}
+  .t{height:4px;border-radius:2px;background:var(--track);overflow:hidden}
+  .f{display:block;height:100%;width:0;border-radius:2px;transition:width .6s ease, background-color .3s}
+  .p{text-align:right;font-weight:700}
+  .r{text-align:right;font-weight:600;opacity:.72}
+</style>
+</head>
+<body>
+<div class="btn" id="btn">
+  <div class="line"><span class="d" style="background:var(--claude)"></span><span>Claude</span><span class="t"><span class="f" id="fc"></span></span><span class="p" id="pc">—</span><span class="r" id="rc" data-i18n-title="chip_reset"></span></div>
+  <div class="line"><span class="d" style="background:var(--gpt)"></span><span>GPT</span><span class="t"><span class="f" id="fg"></span></span><span class="p" id="pg">—</span><span class="r" id="rg" data-i18n-title="chip_reset"></span></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const tone = (p, brand) => p <= 10 ? 'var(--crit)' : p <= 30 ? 'var(--warn)' : brand;
+const rem = (x) => x && x.ok && x.session ? Math.max(0, Math.min(100, Math.round(100 - x.session.used))) : null;
+
+// Update only what changed — no DOM rebuilds, so nothing blinks
+function set(fillId, pctId, x, brand) {
+  const p = rem(x), f = $(fillId), t = $(pctId);
+  const txt = p == null ? '—' : p + '%';
+  if (t.textContent !== txt) t.textContent = txt;
+  const w = (p ?? 0) + '%', c = tone(p ?? 100, brand);
+  if (f.style.width !== w) f.style.width = w;
+  if (f.dataset.c !== c) { f.dataset.c = c; f.style.background = c; }
+}
+// clock time of the 5-hour reset, e.g. "16:40"
+function resetAt(id, x) {
+  const ts = x && x.ok && x.session && x.session.resetsAt;
+  const el = $(id);
+  let txt = '';
+  if (ts && ts > Date.now()) {
+    const d = new Date(ts);
+    txt = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  if (el.textContent !== txt) el.textContent = txt;
+}
+let last = null;
+function render(d) {
+  if (!d) return; last = d;
+  if (d.t) for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = d.t[el.dataset.i18nTitle] || '';
+  set('fc', 'pc', d.claude, 'var(--claude)'); set('fg', 'pg', d.gpt, 'var(--gpt)');
+  resetAt('rc', d.claude); resetAt('rg', d.gpt);
+}
+setInterval(() => render(last), 60000);   // clear the time once the reset has passed
+
+// hover is tracked by the main process from the real cursor position; the page only handles clicks
+$('btn').addEventListener('click', () => island.chipClick());
+document.addEventListener('contextmenu', (e) => { e.preventDefault(); island.menu(); });
+
+island.onLayout(({ h }) => document.documentElement.style.setProperty('--h', h + 'px'));
+island.onTheme((t) => { if (document.documentElement.dataset.theme !== t) document.documentElement.dataset.theme = t; });
+island.onOpen((v) => document.body.classList.toggle('open', v));
+island.onState(render);
+island.getState().then(render);
+</script>
+</body>
+</html>
