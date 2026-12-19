@@ -1,17 +1,19 @@
 {
   "name": "ai-limits",
   "productName": "AI Limits",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Claude and ChatGPT usage limits on the Windows taskbar",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test tests/updates.test.js",
     "build": "electron-builder --win nsis --x64 --publish never",
     "postinstall": "node scripts/patch-builder.js"
   },
   "author": "Arthur Chereshnyuk",
   "license": "MIT",
   "dependencies": {
+    "electron-updater": "6.8.11",
     "koffi": "2.9.2"
   },
   "devDependencies": {
@@ -25,6 +27,7 @@
     "productName": "AI Limits",
     "files": [
       "main.js",
+      "updates.js",
       "preload.js",
       "native.js",
       "i18n.js",
@@ -46,6 +49,7 @@
       "output": "dist",
       "buildResources": "build"
     },
+    "publish": [{ "provider": "github", "owner": "WallGc", "repo": "ai-limits", "private": false }],
     "win": {
       "target": "nsis",
       "icon": "build/icon.ico",
@@ -68,7 +72,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/freeman0204/ai-limits"
+    "url": "https://github.com/WallGc/ai-limits"
   },
-  "homepage": "https://github.com/freeman0204/ai-limits"
+  "homepage": "https://github.com/WallGc/ai-limits"
 }

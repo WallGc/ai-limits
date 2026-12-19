@@ -32,6 +32,11 @@ const S = {
     n_reset: '{name}: ліміт оновився', n_reset_body: 'Можна працювати далі 💪'
   },
   en: {
+    update_check: 'Check for updates', update_checking: 'Checking for updates…',
+    update_downloading: 'Downloading update: {p}%', update_restart: 'Restart and update to {version}',
+    update_installing: 'Installing update…', update_current: 'Up to date · Check again',
+    update_retry: 'Update check failed · Retry', update_ready: 'Update ready',
+    update_ready_body: 'Version {version} will install when you quit. To install now, choose Restart and update in the tray menu.',
     acc_offset: 'Distance from left edge',
     page_ok: '{name} connected', page_fail: 'Sign-in failed',
     page_ok_sub: 'You can close this tab — your limits are already on the taskbar.', page_fail_sub: 'Close this tab and try again from the app.',
@@ -153,6 +158,11 @@ const S = {
     n_reset: '{name} : limite réinitialisée', n_reset_body: 'On peut continuer 💪'
   },
   pt: {
+    update_check: 'Verificar atualizações', update_checking: 'Verificando atualizações…',
+    update_downloading: 'Baixando atualização: {p}%', update_restart: 'Reiniciar e atualizar para {version}',
+    update_installing: 'Instalando atualização…', update_current: 'Atualizado · Verificar novamente',
+    update_retry: 'Falha ao verificar atualização · Tentar novamente', update_ready: 'Atualização pronta',
+    update_ready_body: 'A versão {version} será instalada ao sair. Para instalar agora, escolha Reiniciar e atualizar no menu da bandeja.',
     acc_offset: 'Distância da borda esquerda',
     page_ok: '{name} conectado', page_fail: 'Não foi possível entrar',
     page_ok_sub: 'Pode fechar esta aba — os limites já estão na barra de tarefas.', page_fail_sub: 'Feche a aba e tente de novo pelo app.',

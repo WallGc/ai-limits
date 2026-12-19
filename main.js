@@ -1,5 +1,6 @@
 const native = require('./native');
 const i18n = require('./i18n');
+const { createUpdates } = require('./updates');
 const { app, BrowserWindow, ipcMain, screen, Menu, Tray, nativeImage, shell, safeStorage, Notification } = require('electron');
 const { execFile } = require('child_process');
 const crypto = require('crypto');
@@ -39,7 +40,7 @@ const OAUTH = {
   }
 };
 
-let chip, fly, accounts, tray;
+let chip, fly, accounts, tray, updates;
 let quitting = false;
 let last = { claude: null, gpt: null, at: 0 };
 const pending = {};          // running login flows
@@ -676,6 +677,8 @@ function appIcon() {
 }
 
 function trayMenu() {
+  const update = updates ? updates.getState() : { status: 'disabled' };
+  const updateLabel = { checking: 'update_checking', downloading: 'update_downloading', downloaded: 'update_restart', installing: 'update_installing', current: 'update_current', error: 'update_retry' }[update.status] || 'update_check';
   return Menu.buildFromTemplate([
     { label: t('menu_accounts'), click: openAccounts },
     { type: 'separator' },
@@ -686,6 +689,9 @@ function trayMenu() {
     { type: 'separator' },
     { label: t('menu_notify'), type: 'checkbox', checked: settings.notify, click: (i) => setSetting('notify', i.checked) },
     { label: t('menu_log'), click: () => shell.openPath(file('ai-limits.log')) },
+    { label: t(updateLabel, { p: update.percent, version: update.version }),
+      enabled: !['disabled', 'checking', 'downloading', 'installing'].includes(update.status),
+      click: () => update.status === 'downloaded' ? updates.install() : updates.check() },
     { label: t('menu_page', { name: 'Claude' }), click: () => shell.openExternal('https://claude.ai/settings/usage') },
     { label: t('menu_page', { name: 'ChatGPT' }), click: () => shell.openExternal('https://chatgpt.com/codex/settings/usage') },
     { type: 'separator' },
@@ -698,7 +704,7 @@ function updateTray() {
   if (!tray) return;
   const f = (x) => x && x.ok && x.session ? Math.max(0, 100 - Math.round(x.session.used)) + '%' : '—';
   tray.setToolTip(`${t('tooltip')}\nClaude: ${f(last.claude)}   ChatGPT: ${f(last.gpt)}`);
-  const key = JSON.stringify([settings.showWidget, settings.attach, settings.notify, LANG, autostartOn()]);
+  const key = JSON.stringify([settings.showWidget, settings.attach, settings.notify, LANG, autostartOn(), updates && updates.getState()]);
   if (key !== trayKey) { trayKey = key; tray.setContextMenu(trayMenu()); }
 }
 
@@ -750,8 +756,14 @@ else {
     else if (settings.autostart) setAutostart(true);      // keep registration valid after updates
 
     tray = new Tray(appIcon());
+    updates = createUpdates({ app, autoUpdater: require('electron-updater').autoUpdater, log,
+      onChange: updateTray,
+      onDownloaded: (version) => notify(t('update_ready'), t('update_ready_body', { version })),
+      onBeforeInstall: () => { quitting = true; }
+    });
     tray.on('click', openAccounts);
     updateTray();
+    updates.start();
 
     createFly();
     createChip();
@@ -772,5 +784,5 @@ else {
     if (!process.argv.includes('--hidden') || nothing) openAccounts();
   });
   app.on('window-all-closed', () => { /* keep running in tray */ });
-  app.on('before-quit', () => { quitting = true; });
+  app.on('before-quit', () => { quitting = true; if (updates) updates.stop(); });
 }

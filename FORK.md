@@ -66,7 +66,27 @@ git pull --ff-only origin main
 npm.cmd run build
 ```
 
-Instale o executável gerado em `dist`. Cada compilação gera um snapshot: atualizações do autor não alteram automaticamente o aplicativo já instalado.
+Para testar localmente, instale o executável gerado em `dist`. As atualizações do autor só chegam ao aplicativo depois de revisadas, incorporadas ao fork e publicadas como uma release estável deste fork.
+
+## Publicar atualizações automáticas
+
+A partir da versão 1.6.3, o aplicativo consulta exclusivamente as releases públicas de `WallGc/ai-limits` ao abrir (após 15 segundos) e a cada 6 horas. Ele baixa versões estáveis mais novas em segundo plano, instala ao sair e oferece **Reiniciar e atualizar** no menu da bandeja. O mesmo menu permite verificar manualmente e tentar novamente em caso de erro de rede. Prereleases e downgrades não são aceitos. As versões anteriores precisam da instalação manual da 1.6.3 uma vez para receber esse recurso.
+
+Depois de incorporar e testar uma atualização em `main`, escolha uma versão maior que a última release do seu fork, independentemente da numeração do autor:
+
+```powershell
+npm.cmd version patch
+git push origin main
+git push origin --tags
+```
+
+`npm version patch` atualiza `package.json` e o lockfile, cria o commit e a tag `vX.Y.Z`. É preciso estar com a árvore de trabalho limpa. A tag deve apontar para o código revisado. Para enviar somente a tag nova, prefira `git push origin vX.Y.Z` no lugar de `--tags`.
+
+O workflow `.github/workflows/release.yml` compila e testa no Windows. Ele cria uma release em rascunho, envia o instalador `.exe`, seu `.blockmap` e o `latest.yml` da mesma compilação e só então publica a release. Uma release já publicada não é substituída. Falhas anteriores à publicação deixam o rascunho sem distribuição automática; depois de corrigir a causa, reexecute o workflow. O workflow usa o `GITHUB_TOKEN` temporário do Actions; nenhum token GitHub é embutido no aplicativo.
+
+Para publicar manualmente, use os três arquivos de uma única compilação em uma release estável com tag e versão correspondentes. Não misture instalador e metadados de builds diferentes. Nunca publique uma versão do projeto original diretamente no seu fork sem antes incorporar nossas alterações. Confira **Actions** e **Releases** no GitHub para acompanhar a publicação.
+
+O aplicativo continua usando a mesma identidade e pasta de dados, preservando posição, idioma, opções e contas durante a atualização. O instalador permanece sem assinatura digital configurada; os hashes de atualização não substituem uma assinatura de editor.
 
 Evite sincronização forçada, `reset --hard` ou substituir os arquivos pelos do original: essas operações podem descartar as personalizações. O fluxo deste guia usa merge e revisão manual.
 
