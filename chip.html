@@ -14,10 +14,12 @@
     -webkit-user-select:none;user-select:none;font-variant-numeric:tabular-nums}
   /* ~1% alpha: invisible, but makes the WHOLE plate clickable (fully transparent pixels click through) */
   body{height:var(--h);display:flex;align-items:center;background:rgba(127,127,127,.012)}
-  .btn{height:calc(var(--h) - 6px);background:rgba(127,127,127,.012);width:100%;padding:0 10px;border-radius:5px;display:flex;flex-direction:column;
+  [data-theme="dark"] .btn{background:#252525}
+  [data-theme="light"] .btn{background:#f3f3f3}
+  .btn{height:calc(var(--h) - 6px);width:100%;padding:0 10px;border-radius:5px;display:flex;flex-direction:column;
     justify-content:center;gap:3px;transition:background .1s}
-  .btn:hover, body.open .btn{background:var(--hover)}
-  .btn:active{background:var(--press)}
+  .btn:hover, body.open .btn{box-shadow:inset 0 0 0 100px var(--hover)}
+  .btn:active{box-shadow:inset 0 0 0 100px var(--press)}
   .line{display:grid;grid-template-columns:7px 46px 1fr 34px 40px;align-items:center;gap:6px;font-size:12px;line-height:1;font-weight:600}
   .d{width:7px;height:7px;border-radius:50%}
   .t{height:4px;border-radius:2px;background:var(--track);overflow:hidden}

@@ -32,6 +32,7 @@ const S = {
     n_reset: '{name}: ліміт оновився', n_reset_body: 'Можна працювати далі 💪'
   },
   en: {
+    acc_offset: 'Distance from left edge',
     page_ok: '{name} connected', page_fail: 'Sign-in failed',
     page_ok_sub: 'You can close this tab — your limits are already on the taskbar.', page_fail_sub: 'Close this tab and try again from the app.',
     err_expired: 'Sign-in expired — click “Sign in”', err_server: '{name} server returned {status}', err_offline: 'No connection',
@@ -152,6 +153,7 @@ const S = {
     n_reset: '{name} : limite réinitialisée', n_reset_body: 'On peut continuer 💪'
   },
   pt: {
+    acc_offset: 'Distância da borda esquerda',
     page_ok: '{name} conectado', page_fail: 'Não foi possível entrar',
     page_ok_sub: 'Pode fechar esta aba — os limites já estão na barra de tarefas.', page_fail_sub: 'Feche a aba e tente de novo pelo app.',
     err_expired: 'Sessão expirou — clique em “Entrar”', err_server: 'O servidor do {name} respondeu {status}', err_offline: 'Sem conexão',

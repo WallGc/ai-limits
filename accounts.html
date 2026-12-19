@@ -62,6 +62,7 @@
   .toggle.disabled{opacity:.5;pointer-events:none}
   select{font:inherit;font-size:13px;color:var(--ink);background:var(--btn);border:1px solid var(--btn-border);border-radius:5px;padding:5px 8px;min-width:150px;cursor:pointer}
   select option{background:var(--bg);color:var(--ink)}
+  input[type="number"]{width:80px;font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--btn-border);border-radius:5px;padding:5px 8px}
 
   footer{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--faint);padding:0 2px}
   footer a{color:var(--mute);cursor:pointer}
@@ -85,6 +86,7 @@
 
   <h2 data-i18n="settings"></h2>
   <div class="row toggle" id="tWidget"><div class="info"><b data-i18n="menu_show"></b></div><div class="sw"></div></div>
+  <div class="row"><div class="info"><label for="leftOffset" data-i18n="acc_offset"></label></div><input id="leftOffset" type="number" min="0" max="10000" step="8"></div>
   <div class="row toggle" id="tAuto"><div class="info"><b data-i18n="menu_autostart"></b></div><div class="sw"></div></div>
   <div class="row toggle" id="tNotify"><div class="info"><b data-i18n="acc_notify"></b></div><div class="sw"></div></div>
   <div class="row"><div class="info"><b data-i18n="acc_lang" style="font-weight:400"></b></div><select id="lang"></select></div>
@@ -152,6 +154,7 @@ function render(d) {
   const key = JSON.stringify(opts);
   if (sel.dataset.k !== key) { sel.dataset.k = key; sel.innerHTML = opts.map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); }
   sel.value = d.settings.lang || 'auto';
+  if (document.activeElement !== $('leftOffset')) $('leftOffset').value = d.settings.leftOffset;
   waiting = d.waiting || {};
   account('claude', d.at ? d.claude : null);
   account('gpt', d.at ? d.gpt : null);
@@ -165,6 +168,9 @@ $('tAuto').onclick = () => island.set('autostart', !st.settings.autostart);
 $('quit').onclick = () => island.quit();
 $('tNotify').onclick = () => island.set('notify', !st.settings.notify);
 $('lang').onchange = (e) => island.set('lang', e.target.value);
+$('leftOffset').onchange = (e) => {
+  if (e.target.value !== '' && e.target.checkValidity()) island.set('leftOffset', Number(e.target.value));
+};
 
 island.onState(render);
 island.getState().then(render);

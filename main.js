@@ -17,7 +17,7 @@ app.disableHardwareAcceleration();
 const CHIP_W = 196;      // taskbar part, DIP
 const FLY_W = 372;       // popup window incl. 6px shadow margin on each side
 const FLY_MARGIN = 6;
-const LEFT_PAD = 6;
+const DEFAULT_LEFT_OFFSET = 184; // leave room for Windows Widgets / weather
 const REFRESH_MS = 90 * 1000;
 
 const OAUTH = {
@@ -48,7 +48,7 @@ const pending = {};          // running login flows
 // settings + encrypted token store
 // ---------------------------------------------------------------------------
 const file = (n) => path.join(app.getPath('userData'), n);
-let settings = { showWidget: true, attach: true, firstRunDone: false, lang: 'auto', notify: true };
+let settings = { showWidget: true, attach: true, firstRunDone: false, lang: 'auto', notify: true, leftOffset: DEFAULT_LEFT_OFFSET };
 // current UI language + translator (filled after app is ready)
 let LANG = 'en', D = i18n.dict('en');
 const t = (k, p) => i18n.tr(D, k, p);
@@ -457,9 +457,10 @@ function tbGeometry() {
   return { px: null, dip: { x: b.x, y: b.y + b.height - h, width: b.width, height: h }, scale: d.scaleFactor };
 }
 
-function chipRect() {
-  const g = tbGeometry();
-  return { x: g.dip.x + LEFT_PAD, y: g.dip.y, width: CHIP_W, height: g.dip.height };
+function chipRect(g = tbGeometry()) {
+  const offset = Number.isFinite(settings.leftOffset) ? settings.leftOffset : DEFAULT_LEFT_OFFSET;
+  const left = Math.max(0, Math.min(Math.round(offset), g.dip.width - CHIP_W));
+  return { x: Math.round(g.dip.x + left), y: Math.round(g.dip.y), width: CHIP_W, height: Math.round(g.dip.height) };
 }
 
 const inside = (p, r, pad = 0) => p.x >= r.x - pad && p.x <= r.x + r.width + pad && p.y >= r.y - pad && p.y <= r.y + r.height + pad;
@@ -504,7 +505,7 @@ async function layoutChip() {
   if (!settings.showWidget) { chip.hide(); return; }
 
   if (!chip.isAlwaysOnTop()) chip.setAlwaysOnTop(true, 'screen-saver');
-  const want = { x: Math.round(g.dip.x + LEFT_PAD), y: Math.round(g.dip.y), width: CHIP_W, height: Math.round(g.dip.height) };
+  const want = chipRect(g);
   const cur = chip.getBounds();
   if (cur.x !== want.x || cur.y !== want.y || cur.width !== want.width || cur.height !== want.height) chip.setBounds(want);
   if (!chip.isVisible() && !guardHidden) chip.showInactive();
@@ -657,7 +658,7 @@ function openAccounts() {
   closeFly();
   if (accounts && !accounts.isDestroyed()) { accounts.show(); accounts.focus(); return; }
   accounts = new BrowserWindow({
-    width: 440, height: 640, useContentSize: true, resizable: false, maximizable: false, title: 'AI Limits',
+    width: 440, height: 704, useContentSize: true, resizable: false, maximizable: false, title: 'AI Limits',
     icon: appIcon(), autoHideMenuBar: true, show: false, backgroundColor: '#202020',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false }
   });
@@ -719,6 +720,12 @@ ipcMain.on('set', (_e, { key, value }) => {
   if (key === 'showWidget') setWidgetVisible(!!value);
   if (key === 'autostart') { setAutostart(!!value); broadcast(); updateTray(); }
   if (key === 'notify' || key === 'lang') setSetting(key, value);
+  if (key === 'leftOffset' && typeof value === 'number' && Number.isFinite(value)) {
+    settings.leftOffset = Math.max(0, Math.min(10000, Math.round(value)));
+    saveSettings(); layoutChip();
+    if (flyOpen && fly && !fly.isDestroyed()) fly.setBounds(flyBounds());
+    broadcast();
+  }
 });
 
 function setSetting(key, value) {

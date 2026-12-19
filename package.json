@@ -1,7 +1,7 @@
 {
   "name": "ai-limits",
   "productName": "AI Limits",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "Claude and ChatGPT usage limits on the Windows taskbar",
   "main": "main.js",
   "scripts": {
