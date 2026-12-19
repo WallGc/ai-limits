@@ -1,5 +1,7 @@
 # AI Limits
 
+Personal fork: [local changes and update instructions](FORK.md).
+
 ![AI Limits](docs/cover.png)
 
 **Claude and ChatGPT usage limits right on the Windows 11 taskbar.**

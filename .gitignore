@@ -1,3 +1,7 @@
 node_modules/
 dist/
 *.log
+.npm-cache/
+.build-cache/
+.electron-cache/
+Microsoft/
